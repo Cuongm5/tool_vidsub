@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VidSub AI - Dịch & Lồng Tiếng Video Tự Động</title>
+  <!-- Tailwind CSS & FontAwesome -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              DEFAULT: '#22c55e',
+              dark: '#16a34a',
+              bg: '#0b0f0e',
+              card: '#121a16',
+              border: '#1f2d26'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #0b0f0e; color: #e5e7eb; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .glass-card { background: rgba(18, 26, 22, 0.85); backdrop-filter: blur(12px); border: 1px solid #1f2d26; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #121a16; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #273b32; border-radius: 4px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- Header -->
+  <header class="border-b border-brand-border/60 bg-brand-bg/80 sticky top-0 z-50 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand/20 border border-brand/40 flex items-center justify-center text-brand">
+          <i class="fa-solid fa-wave-square text-lg"></i>
+        </div>
+        <div>
+          <span class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+            VidSub <span class="text-xs px-2 py-0.5 rounded-full bg-brand/10 text-brand border border-brand/30">AI Pro</span>
+          </span>
+          <p class="text-xs text-gray-400">Tạo Phụ Đề, Dịch & Lồng Tiếng Tự Động</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 text-xs">
+        <span id="licenseBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 font-medium cursor-pointer" onclick="openLicenseModal()">
+          <i class="fa-solid fa-shield-halved text-yellow-400" id="licenseIcon"></i> <span id="licenseBadgeText">Đang kiểm tra...</span>
+        </span>
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand/10 border border-brand/30 text-brand">
+          <span class="w-2 h-2 rounded-full bg-brand animate-pulse"></span> <span id="hardwareBadgeText">Local AI Mode</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 py-8 flex-1 w-full space-y-8">
+
+    <!-- Hero Input Card -->
+    <div class="glass-card rounded-2xl p-6 shadow-2xl relative overflow-hidden">
+      <div class="absolute -top-24 -right-24 w-64 h-64 bg-brand/10 rounded-full blur-3xl pointer-events-none"></div>
+
+      <!-- Mode Tabs -->
+      <div class="flex gap-4 border-b border-brand-border pb-4 mb-6">
+        <button id="tabLinkBtn" onclick="switchTab('link')" class="font-medium text-sm flex items-center gap-2 text-brand border-b-2 border-brand pb-2">
+          <i class="fa-solid fa-link"></i> Dán Link (Douyin, YouTube, TikTok)
+        </button>
+        <button id="tabFileBtn" onclick="switchTab('file')" class="font-medium text-sm flex items-center gap-2 text-gray-400 hover:text-white pb-2">
+          <i class="fa-solid fa-file-video"></i> Tải video từ máy tính
+        </button>
+      </div>
+
+      <!-- Link Input Area -->
+      <div id="tabLinkArea" class="space-y-4">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+              <i class="fa-brands fa-tiktok text-gray-400"></i>
+            </span>
+            <input type="text" id="videoUrlInput" 
+              placeholder="Dán link Douyin (kèm text chia sẻ), YouTube, TikTok vào đây..."
+              class="w-full pl-10 pr-4 py-3.5 rounded-xl bg-black/40 border border-brand-border focus:border-brand focus:ring-1 focus:ring-brand outline-none text-white text-sm transition"
+            >
+          </div>
+          <button id="resolveBtn" onclick="startResolveVideo()" class="px-6 py-3.5 bg-brand hover:bg-brand-dark text-black font-semibold rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-brand/20">
+            <i class="fa-solid fa-bolt"></i> <span>Phân tích & Dịch</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- File Upload Area -->
+      <div id="tabFileArea" class="hidden space-y-4">
+        <div class="border-2 border-dashed border-brand-border hover:border-brand/60 rounded-xl p-8 text-center transition cursor-pointer bg-black/20" onclick="document.getElementById('fileInput').click()">
+          <input type="file" id="fileInput" accept="video/*" class="hidden" onchange="handleFileSelected(this)">
+          <div class="w-12 h-12 rounded-full bg-brand/10 text-brand flex items-center justify-center mx-auto mb-3">
+            <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
+          </div>
+          <p class="text-sm font-medium text-white" id="fileNameLabel">Nhấn hoặc kéo thả video vào đây</p>
+          <p class="text-xs text-gray-400 mt-1">Hỗ trợ MP4, MKV, MOV (Dưới 200MB)</p>
+        </div>
+        <button id="uploadBtn" onclick="startUploadVideo()" class="w-full py-3.5 bg-brand hover:bg-brand-dark text-black font-semibold rounded-xl text-sm transition flex items-center justify-center gap-2 hidden shadow-lg shadow-brand/20">
+          <i class="fa-solid fa-upload"></i> <span>Tải lên & Xử lý</span>
+        </button>
+      </div>
+
+      <!-- Extra settings toggles -->
+      <div class="mt-4 pt-4 border-t border-brand-border/40 flex flex-wrap items-center justify-between text-xs text-gray-400 gap-3">
+        <div class="flex flex-wrap items-center gap-4">
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="modelSize" value="base" checked class="text-brand focus:ring-0">
+            <span>Model Nhanh (Base)</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="modelSize" value="small" class="text-brand focus:ring-0">
+            <span>Model Chuẩn (Small)</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="modelSize" value="medium" class="text-brand focus:ring-0">
+            <span>Model Cao Cấp (Medium - Máy mạnh)</span>
+          </label>
+        </div>
+        <button onclick="toggleGeminiModal()" class="text-gray-400 hover:text-brand transition flex items-center gap-1">
+          <i class="fa-solid fa-key"></i> <span>Cài đặt AI Dịch Thuật (Gemini / Groq / DeepSeek...)</span>
+        </button>
+      </div>
+
+      <!-- AI Provider & API Key Input (Collapse) -->
+      <div id="geminiKeyArea" class="hidden mt-3 p-3.5 rounded-lg bg-black/30 border border-brand-border space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">Nhà cung cấp AI dịch:</label>
+            <select id="aiProviderSelect" onchange="onAiProviderChange()" class="w-full px-2.5 py-2 text-xs rounded bg-black/50 border border-brand-border text-white focus:border-brand outline-none">
+              <option value="gemini">Google Gemini AI (Miễn phí - aistudio.google.com)</option>
+              <option value="groq">Groq Cloud (Miễn phí - Siêu nhanh)</option>
+              <option value="cerebras">Cerebras AI (Miễn phí 1M token/ngày)</option>
+              <option value="openrouter">OpenRouter (Nhiều Model :free)</option>
+              <option value="deepseek">DeepSeek API (Trả phí - Dịch Trung-Việt cực chuẩn)</option>
+              <option value="openai">OpenAI ChatGPT API (Trả phí)</option>
+              <option value="custom">API Tùy chỉnh / Ollama Local</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1">Model ưu tiên (Không bắt buộc - Tự động chọn nếu trống):</label>
+            <input type="text" id="aiModelInput" list="aiModelSuggestions" placeholder="Để trống để tool tự chọn model tốt nhất..." class="w-full px-2.5 py-2 text-xs rounded bg-black/50 border border-brand-border text-white focus:border-brand outline-none font-mono">
+            <datalist id="aiModelSuggestions"></datalist>
+          </div>
+        </div>
+
+        <div id="aiBaseUrlRow" class="hidden">
+          <label class="block text-[11px] text-gray-400 mb-1">Base URL (OpenAI-compatible / Ollama):</label>
+          <input type="text" id="aiBaseUrlInput" placeholder="Ví dụ: http://127.0.0.1:11434/v1" class="w-full px-3 py-2 text-xs rounded bg-black/50 border border-brand-border text-white focus:border-brand outline-none font-mono">
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label id="aiKeyLabel" class="block text-xs text-gray-300 font-medium">API Key (Không nhập sẽ dùng Google Translate miễn phí):</label>
+            <span id="geminiTestStatus" class="text-[11px] text-gray-400"></span>
+          </div>
+          <div class="flex gap-2">
+            <input type="password" id="geminiKeyInput" placeholder="Dán API Key vào đây..." class="flex-1 px-3 py-2 text-xs rounded bg-black/50 border border-brand-border text-white focus:border-brand outline-none font-mono">
+            <button type="button" onclick="testGeminiKey()" id="geminiTestBtn" class="px-3 py-2 bg-brand/10 hover:bg-brand/20 border border-brand/30 text-brand rounded text-xs font-medium transition flex items-center gap-1.5 whitespace-nowrap">
+              <i class="fa-solid fa-bolt"></i> <span>Kiểm tra Key</span>
+            </button>
+          </div>
+          <p class="text-[11px] text-gray-500">Mẹo: Gói thuê bao web (ChatGPT Plus / Gemini Pro) không kèm API Key. Có thể tạo key miễn phí tại aistudio.google.com, console.groq.com hoặc cloud.cerebras.ai.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Progress Status Card -->
+    <div id="progressCard" class="hidden glass-card rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <span id="progressText" class="text-sm font-medium text-white flex items-center gap-2">
+          <i class="fa-solid fa-spinner fa-spin text-brand"></i> Đang tải video từ đường dẫn...
+        </span>
+        <span id="progressPercent" class="text-xs text-brand font-semibold">Đang xử lý</span>
+      </div>
+      <div class="w-full bg-black/40 h-2 rounded-full overflow-hidden border border-brand-border">
+        <div id="progressBar" class="bg-brand h-full rounded-full transition-all duration-300 w-1/4"></div>
+      </div>
+    </div>
+
+    <!-- Interactive Studio / Editor (Appears after resolve) -->
+    <div id="editorSection" class="hidden space-y-6">
+
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-sliders text-brand"></i> Trình Biên Tập & Lồng Tiếng
+          </h2>
+          <p id="videoTitleDisplay" class="text-xs text-gray-400 truncate max-w-xl"></p>
+        </div>
+        <span id="detectedLangBadge" class="text-xs px-3 py-1 rounded-full bg-brand/10 border border-brand/30 text-brand"></span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left: Video Player & Options -->
+        <div class="lg:col-span-5 space-y-4">
+          <!-- Video Preview -->
+          <div class="glass-card rounded-xl overflow-hidden p-2 relative">
+            <video id="previewPlayer" controls class="w-full rounded-lg bg-black aspect-video object-contain"></video>
+            <!-- Overlay Live Subtitle Position Preview -->
+            <div id="subLivePreviewContainer" class="absolute inset-x-4 pointer-events-none flex justify-center transition-all duration-75" style="bottom: 25px;">
+              <span id="subLivePreviewBadge" class="px-3 py-1 text-xs text-white bg-black/95 rounded border border-white/20 select-none shadow-xl font-medium tracking-wide">
+                Xem trước vị trí phụ đề Tiếng Việt
+              </span>
+            </div>
+          </div>
+
+          <!-- Dubbing & Render Options -->
+          <div class="glass-card rounded-xl p-4 space-y-4 text-xs">
+            <h3 class="font-semibold text-white uppercase tracking-wider text-[11px] text-brand">Cấu hình Âm thanh & Lồng tiếng</h3>
+            
+            <!-- Voice selection -->
+            <div class="space-y-2">
+              <label class="text-gray-300 block font-medium">Chọn giọng đọc AI:</label>
+              <select id="voiceSelect" onchange="onVoiceChange()" class="w-full px-3 py-2 rounded-lg bg-black/40 border border-brand-border text-white outline-none focus:border-brand">
+                <optgroup label="☁️ Giọng Cloud Nhanh (Edge-TTS · Khuyên dùng cho máy yếu)">
+                  <option value="female">Giọng Nữ Việt Nam (Hoài My - Rất tự nhiên)</option>
+                  <option value="male">Giọng Nam Việt Nam (Nam Minh - Truyền cảm)</option>
+                  <option value="en_female">Giọng Nữ Tiếng Anh (Jenny)</option>
+                  <option value="en_male">Giọng Nam Tiếng Anh (Guy)</option>
+                </optgroup>
+                <optgroup label="💻 Giọng Local CPU Nhất Quán 100% (Offline · Máy khá)">
+                  <option value="local:Minh Quân">Minh Quân (Nam miền Bắc - Tự nhiên)</option>
+                  <option value="local:Ái Hân">Ái Hân (Nữ miền Nam - Tin tức)</option>
+                  <option value="local:Adam">Adam (Nam miền Nam - Tự nhiên)</option>
+                  <option value="local:Mỹ Duyên">Mỹ Duyên (Nữ miền Bắc - Đọc truyện)</option>
+                  <option value="local:Anh Khôi">Anh Khôi (Nam miền Bắc - Kể chuyện)</option>
+                  <option value="local:Trúc Ly">Trúc Ly (Nữ miền Bắc - Tự nhiên)</option>
+                  <option value="local:Đức Trí">Đức Trí (Nam miền Bắc - Đọc truyện)</option>
+                  <option value="local:Hữu Quân">Hữu Quân (Nam miền Bắc - Tin tức)</option>
+                  <option value="local:Xuân Tiên">Xuân Tiên (Nữ miền Bắc - Tin tức)</option>
+                  <option value="local:Mai Anh">Mai Anh (Nữ miền Bắc - Tin tức)</option>
+                  <option value="local:Mạnh Dũng">Mạnh Dũng (Nam miền Bắc - Tự nhiên)</option>
+                  <option value="local:clone">🎙️ Tự Clone Giọng Riêng (Nạp file mẫu 5-15 giây)</option>
+                </optgroup>
+              </select>
+
+              <!-- Trạng thái gói model Giọng Local (File 2) -->
+              <div id="localTtsPanel" class="hidden p-2.5 rounded-lg bg-black/40 border border-brand-border/80 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="localTtsStatusBadge" class="text-[11px] text-yellow-400">Đang kiểm tra Gói Giọng Local...</span>
+                  <button type="button" id="downloadLocalTtsBtn" onclick="downloadLocalVoicePack()" class="hidden px-2.5 py-1 bg-brand/15 hover:bg-brand/25 border border-brand/40 text-brand rounded text-[11px] font-medium whitespace-nowrap">
+                    <i class="fa-solid fa-cloud-arrow-down"></i> Tải Gói Giọng Local (~360MB)
+                  </button>
+                </div>
+                <p id="localTtsHint" class="text-[10px] text-gray-400 leading-relaxed">
+                  Gói giọng Local chạy hoàn toàn trên CPU máy bạn (nhất quán 100% không phụ thuộc mạng). Bạn cũng có thể giải nén file <b>VidSub_LocalVoice_Pack.zip</b> vào thư mục <code>models/tts_local/v3nano</code>.
+                </p>
+              </div>
+
+              <!-- Khu vực Clone giọng từ file mẫu -->
+              <div id="voiceCloneBox" class="hidden p-2.5 rounded-lg bg-brand/5 border border-brand/30 space-y-2">
+                <div class="flex items-center justify-between">
+                  <label class="text-[11px] text-brand font-medium">Chọn hoặc tải lên giọng mẫu (5-15 giây, ít tạp âm):</label>
+                </div>
+                <div class="flex gap-2">
+                  <select id="refClipSelect" class="flex-1 px-2 py-1.5 text-[11px] rounded bg-black/50 border border-brand-border text-white outline-none">
+                    <option value="">-- Chưa có tệp giọng mẫu --</option>
+                  </select>
+                  <input type="file" id="refVoiceFileInput" accept=".wav,.mp3,.m4a,.ogg,.flac" class="hidden" onchange="uploadRefVoiceFile(this)">
+                  <button type="button" id="uploadRefBtn" onclick="document.getElementById('refVoiceFileInput').click()" class="px-2.5 py-1.5 bg-brand hover:bg-brand-dark text-black font-semibold rounded text-[11px] whitespace-nowrap">
+                    <i class="fa-solid fa-upload"></i> Nạp giọng mẫu
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Speed & Ducking -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-gray-300 block font-medium mb-1">Tốc độ đọc:</label>
+                <select id="speedSelect" class="w-full px-2.5 py-2 rounded-lg bg-black/40 border border-brand-border text-white outline-none focus:border-brand">
+                  <option value="0.9">0.9x (Chậm rãi)</option>
+                  <option value="1.0" selected>1.0x (Tự nhiên)</option>
+                  <option value="1.15">1.15x (Khớp video nhanh)</option>
+                  <option value="1.25">1.25x (Nhanh)</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-gray-300 block font-medium mb-1">Âm lượng nhạc nền:</label>
+                <select id="duckingSelect" class="w-full px-2.5 py-2 rounded-lg bg-black/40 border border-brand-border text-white outline-none focus:border-brand">
+                  <option value="0.10">10% (Rất nhỏ)</option>
+                  <option value="0.15" selected>15% (Tiêu chuẩn)</option>
+                  <option value="0.25">25% (Rõ nhạc hơn)</option>
+                  <option value="0.0">0% (Tắt hẳn nhạc gốc)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Toggles -->
+            <div class="space-y-2 pt-2 border-t border-brand-border/40">
+              <label class="flex items-center gap-2 cursor-pointer text-gray-200">
+                <input type="checkbox" id="enableDubbingCheck" checked class="rounded text-brand focus:ring-0">
+                <span>Bật lồng tiếng AI (Audio Dubbing)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer text-gray-200">
+                <input type="checkbox" id="burnSubCheck" checked class="rounded text-brand focus:ring-0">
+                <span>Gắn phụ đề Tiếng Việt trực tiếp vào video</span>
+              </label>
+            </div>
+
+            <!-- Subtitle Positioning & Box Masking -->
+            <div class="space-y-2.5 pt-2.5 border-t border-brand-border/40">
+              <div class="flex items-center justify-between">
+                <label class="text-gray-300 font-medium flex items-center gap-1.5 text-[11px]">
+                  <i class="fa-solid fa-arrows-up-down text-brand"></i> Vị trí độ cao phụ đề:
+                </label>
+                <span id="marginVDisplay" class="font-mono text-brand font-bold bg-black/60 px-2 py-0.5 rounded border border-brand-border text-xs">25 px</span>
+              </div>
+
+              <!-- Range Slider -->
+              <input type="range" id="marginVRange" min="5" max="110" value="25" class="w-full accent-green-500 cursor-pointer h-1.5 bg-black/50 rounded-lg" oninput="onMarginVSliderChange(this.value)">
+
+              <!-- Preset Quick Buttons -->
+              <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+                <button type="button" onclick="setMarginVPreset(12)" class="py-1 px-1 rounded bg-black/50 hover:bg-brand/20 border border-brand-border hover:border-brand/40 text-gray-300 transition text-center truncate">
+                  Sát đáy (12px)
+                </button>
+                <button type="button" onclick="setMarginVPreset(28)" class="py-1 px-1 rounded bg-black/50 hover:bg-brand/20 border border-brand-border hover:border-brand/40 text-brand font-medium transition text-center truncate">
+                  Chuẩn Douyin (28px)
+                </button>
+                <button type="button" onclick="setMarginVPreset(55)" class="py-1 px-1 rounded bg-black/50 hover:bg-brand/20 border border-brand-border hover:border-brand/40 text-gray-300 transition text-center truncate">
+                  Cách đáy cao (55px)
+                </button>
+              </div>
+
+              <!-- Cover Background Checkbox -->
+              <label class="flex items-center gap-2 cursor-pointer text-gray-200 pt-1">
+                <input type="checkbox" id="coverBgCheck" checked class="rounded text-brand focus:ring-0" onchange="onCoverBgChange(this.checked)">
+                <span class="text-[11px] text-gray-300">Bật hộp nền đen che sạch chữ gốc (Chuẩn TikTok)</span>
+              </label>
+            </div>
+
+            <!-- Big Render Button -->
+            <button id="startRenderBtn" onclick="submitRenderTask()" class="w-full py-3.5 bg-brand hover:bg-brand-dark text-black font-bold rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-brand/20 mt-4">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>Xuất Video Hoàn Thiện</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Subtitles Editor List -->
+        <div class="lg:col-span-7 glass-card rounded-xl p-4 flex flex-col h-[520px]">
+          <div class="flex items-center justify-between pb-3 border-b border-brand-border/60">
+            <div>
+              <h3 class="font-semibold text-white text-sm">Danh sách câu phụ đề dịch</h3>
+              <p class="text-xs text-gray-400">Bạn có thể nhấp trực tiếp vào ô để sửa lại từ ngữ trước khi xuất video</p>
+            </div>
+            <span id="segmentCountBadge" class="text-xs bg-brand/10 text-brand px-2.5 py-0.5 rounded-full border border-brand/30">0 câu</span>
+          </div>
+
+          <!-- Segments Scrollable List -->
+          <div id="segmentsListContainer" class="flex-1 overflow-y-auto custom-scrollbar space-y-3 pr-2 mt-3">
+            <!-- Segments injected here by JavaScript -->
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Final Result Card (Appears after render) -->
+    <div id="resultSection" class="hidden glass-card rounded-2xl p-6 border-2 border-brand/40 space-y-6">
+      <div class="flex items-center gap-3 text-brand">
+        <i class="fa-solid fa-circle-check text-2xl"></i>
+        <div>
+          <h2 class="text-base font-bold text-white">Xuất Video & Lồng Tiếng Thành Công!</h2>
+          <p class="text-xs text-gray-400">Video thành phẩm đã được ghép giọng đọc và phụ đề hoàn chỉnh.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+        <div>
+          <video id="finalVideoPlayer" controls class="w-full rounded-xl bg-black aspect-video object-contain shadow-2xl"></video>
+        </div>
+        <div class="space-y-4">
+          <a id="downloadVideoBtn" href="#" download class="w-full py-4 bg-brand hover:bg-brand-dark text-black font-bold rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-brand/20">
+            <i class="fa-solid fa-download"></i> <span>Tải Video MP4 Hoàn Thiện</span>
+          </a>
+          <a id="downloadSrtBtn" href="#" download class="w-full py-3.5 bg-brand-card hover:bg-brand-border/80 border border-brand-border text-white font-medium rounded-xl text-sm transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-closed-captioning text-brand"></i> <span>Tải Tệp Phụ Đề (.SRT)</span>
+          </a>
+          <button onclick="resetApp()" class="w-full py-2.5 px-4 rounded-xl border border-brand-border/60 hover:border-brand/40 bg-black/30 hover:bg-black/50 text-center text-xs text-gray-300 hover:text-white transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-rotate-left text-brand"></i> <span>Làm tiếp video khác (Tự động giải phóng bộ nhớ)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-brand-border/40 py-6 text-center text-xs text-gray-500">
+    <p>VidSub AI Local · Phần mềm dịch thuật & lồng tiếng video AI chuyên nghiệp</p>
+  </footer>
+
+  <!-- License Activation Modal (Cloud Google Sheets Edition) -->
+  <div id="licenseModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card max-w-md w-full rounded-2xl p-6 border border-brand/40 shadow-2xl relative space-y-5 animate-fade-in">
+      
+      <!-- Close button if already active -->
+      <button id="modalCloseBtn" onclick="closeLicenseModal()" class="hidden absolute top-4 right-4 text-gray-400 hover:text-white transition text-lg">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 rounded-2xl bg-brand/10 border border-brand/40 flex items-center justify-center text-brand mx-auto text-2xl">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <h2 class="text-xl font-bold text-white">Kích Hoạt Bản Quyền</h2>
+        <p class="text-xs text-gray-400">Hỗ trợ bản quyền <b>Gói 6 Tháng</b> và <b>Gói 1 Năm</b></p>
+      </div>
+
+      <div class="space-y-4">
+        <!-- HWID Box -->
+        <div class="bg-black/60 border border-brand-border rounded-xl p-3.5 space-y-1">
+          <div class="flex items-center justify-between text-[11px] text-gray-400">
+            <span>Mã máy tính của bạn (Hardware ID):</span>
+            <button onclick="copyHwid()" class="text-brand hover:underline flex items-center gap-1 font-medium">
+              <i class="fa-regular fa-copy"></i> <span id="copyBtnText">Sao chép mã máy</span>
+            </button>
+          </div>
+          <div id="modalHwidDisplay" class="font-mono text-sm text-brand font-bold tracking-wider select-all">
+            Đang tải mã máy...
+          </div>
+        </div>
+
+        <!-- Dynamic Status / Alert Box -->
+        <div id="modalStatusBox" class="p-3 rounded-xl bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 text-xs flex items-start gap-2 leading-relaxed">
+          <i class="fa-solid fa-circle-info mt-0.5"></i>
+          <span>Mã máy chưa được đăng ký trong hệ thống. Vui lòng gửi mã máy này cho Admin để kích hoạt!</span>
+        </div>
+
+        <!-- Instruction Steps -->
+        <div class="bg-white/[0.02] border border-white/5 rounded-xl p-3 text-[11px] text-gray-300 space-y-1.5 leading-relaxed">
+          <p class="font-semibold text-gray-200">Quy trình kích hoạt 3 bước:</p>
+          <p>1. Bấm nút <b>Sao chép mã máy</b> ở trên và gửi cho Admin qua Zalo/Telegram.</p>
+          <p>2. Chọn gói sử dụng: <b>Gói 6 Tháng</b> hoặc <b>Gói 1 Năm</b>.</p>
+          <p>3. Sau khi chuyển khoản, bấm nút bên dưới để mở khóa dùng ngay lập tức.</p>
+        </div>
+
+        <!-- Refresh / Check License Button -->
+        <button id="checkCloudLicenseBtn" onclick="refreshLicenseStatus()" 
+          class="w-full py-3.5 bg-brand hover:bg-brand-dark text-black font-bold rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-brand/20">
+          <i class="fa-solid fa-arrows-rotate"></i> <span>Tôi Đã Thanh Toán - Kiểm Tra Kích Hoạt</span>
+        </button>
+
+        <!-- Emergency / Master Key Details (Collapsible) -->
+        <details class="text-[11px] text-gray-500 pt-1">
+          <summary class="cursor-pointer hover:text-gray-400 select-none">Mở khóa khẩn cấp dành cho Kỹ thuật viên</summary>
+          <div class="mt-2 space-y-2 p-2.5 rounded-lg bg-black/40 border border-white/5">
+            <input type="password" id="masterKeyInput" placeholder="Nhập Master Key..." class="w-full px-2.5 py-1.5 text-xs bg-black/60 border border-gray-700 rounded text-white font-mono">
+            <button onclick="submitMasterKey()" class="w-full py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 rounded text-xs font-medium">Mở khóa Master</button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js?v=3.0"></script>
+  <script>
+    if (typeof checkLicenseStatus === "function") {
+      checkLicenseStatus();
+    }
+  </script>
+</body>
+</html>
